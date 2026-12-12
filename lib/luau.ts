@@ -24,11 +24,11 @@ export function highlightLuau(code: string): string {
     const index = match.index ?? 0;
     out += escapeHtml(code.slice(last, index));
     const [token, comment, str, num, word] = match;
-    if (comment) out += `<span class="tk-com">${escapeHtml(token)}</span>`;
-    else if (str) out += `<span class="tk-str">${escapeHtml(token)}</span>`;
-    else if (num) out += `<span class="tk-num">${escapeHtml(token)}</span>`;
-    else if (word && KEYWORDS.has(word)) out += `<span class="tk-kw">${escapeHtml(token)}</span>`;
-    else if (word && GLOBALS.has(word)) out += `<span class="tk-glob">${escapeHtml(token)}</span>`;
+    if (comment) out += `<span style="color:#64748b;font-style:italic">${escapeHtml(token)}</span>`;
+    else if (str) out += `<span style="color:#86efac">${escapeHtml(token)}</span>`;
+    else if (num) out += `<span style="color:#fbbf24">${escapeHtml(token)}</span>`;
+    else if (word && KEYWORDS.has(word)) out += `<span style="color:#93c5fd;font-weight:600">${escapeHtml(token)}</span>`;
+    else if (word && GLOBALS.has(word)) out += `<span style="color:#67e8f9">${escapeHtml(token)}</span>`;
     else out += escapeHtml(token);
     last = index + token.length;
   }
