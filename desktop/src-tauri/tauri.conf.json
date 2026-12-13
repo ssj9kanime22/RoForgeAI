@@ -1,0 +1,31 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RoForge",
+  "version": "1.0.0",
+  "identifier": "com.roforge.studio",
+  "build": {
+    "frontendDist": "../public/desktop"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "RoForge",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 680,
+        "resizable": true,
+        "url": "http://127.0.0.1:3000"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self' http://127.0.0.1:3000 http://127.0.0.1:4477; img-src 'self' data: blob: http://127.0.0.1:3000; style-src 'self' 'unsafe-inline'; connect-src 'self' http://127.0.0.1:3000 http://127.0.0.1:4477 https:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["dmg", "app", "msi", "nsis"],
+    "resources": ["../.next", "../public", "../package.json", "../node_modules", "../data"],
+    "icon": ["icons/icon.png"]
+  }
+}
