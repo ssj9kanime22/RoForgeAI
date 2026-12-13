@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useApp } from '@/app/providers';
-import { api, download, formatWhen } from '@/lib/client';
+import { api, downloadBlob, downloadText, formatWhen } from '@/lib/client';
 import type { ProviderConfig } from '@/lib/types';
 
 interface Template {
@@ -96,7 +96,7 @@ export default function SettingsPage() {
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button className="btn btn-ghost text-[11px]" onClick={() => void logout()}>Sign out</button>
-          <button className="btn btn-ghost text-[11px]" onClick={() => download('roforge-backup.json', JSON.stringify({ user: user?.email }, null, 2))} disabled>
+          <button className="btn btn-ghost text-[11px]" onClick={() => downloadText('roforge-account.json', JSON.stringify({ user: user?.email }, null, 2), 'application/json')} disabled>
             Account export (see Backup)
           </button>
         </div>
@@ -361,8 +361,8 @@ export default function SettingsPage() {
             className="btn btn-ghost py-1 text-[10px]"
             onClick={async () => {
               const response = await fetch('/api/backup');
-              const blob = await response.blob();
-              download('roforge-workspace-backup.json', await blob.text());
+              if (!response.ok) throw new Error(`Backup failed (${response.status})`);
+              downloadBlob('roforge-workspace-backup.json', await response.blob());
             }}
           >
             Download full backup

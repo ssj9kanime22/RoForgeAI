@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useApp } from '@/app/providers';
-import { api, download, formatWhen } from '@/lib/client';
+import { api, download, downloadBlob, formatWhen } from '@/lib/client';
 import type { MemoryEntry, Project } from '@/lib/types';
 
 const TEMPLATES = [
@@ -186,11 +186,15 @@ export default function ProjectsPage() {
                   </button>
                   <button
                     className="btn btn-ghost px-2 py-1 text-[10px]"
-                    onClick={() =>
-                      void download(`/api/projects/${project.id}/export`, `${project.name.replace(/\s+/g, '-').toLowerCase()}.roforge.zip`).catch((error) =>
-                        toast(error.message, 'error'),
-                      )
-                    }
+                    onClick={async () => {
+                      try {
+                        const response = await fetch(`/api/projects/${project.id}/export`);
+                        if (!response.ok) throw new Error(`Export failed (${response.status})`);
+                        downloadBlob(`${project.name.replace(/\s+/g, '-').toLowerCase()}.roforge.zip`, await response.blob());
+                      } catch (error) {
+                        toast(error instanceof Error ? error.message : 'Export failed', 'error');
+                      }
+                    }}
                   >
                     Export zip
                   </button>
