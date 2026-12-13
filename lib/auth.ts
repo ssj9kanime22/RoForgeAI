@@ -19,7 +19,11 @@ export function userCount(): number {
 }
 
 export function openRegistration(): boolean {
-  return userCount() === 0 || process.env.ROFORGE_OPEN_REGISTRATION === '1';
+  // Open by default so a hosted RoForge instance is usable out of the box.
+  // Set ROFORGE_CLOSE_REGISTRATION=1 on a private instance: it then allows only the
+  // very first account (the owner) and refuses everyone else.
+  if (process.env.ROFORGE_CLOSE_REGISTRATION === '1') return userCount() === 0;
+  return true;
 }
 
 export function sanitizeUser(user: User) {

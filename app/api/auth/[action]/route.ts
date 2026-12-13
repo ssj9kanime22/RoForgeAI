@@ -20,7 +20,10 @@ export async function POST(request: Request, ctx: { params: Promise<{ action: st
     if (action === 'register') {
       const body = await readJson<{ email?: string; password?: string; name?: string }>(request);
       if (!openRegistration()) {
-        return fail('Registration is closed on this server. The owner can enable it with ROFORGE_OPEN_REGISTRATION=1.', 403);
+        return fail(
+          'Registration is closed on this server. The owner can reopen it by removing ROFORGE_CLOSE_REGISTRATION.',
+          403,
+        );
       }
       const user = registerUser(String(body.email ?? ''), String(body.password ?? ''), String(body.name ?? ''));
       await createSession(user.id);
