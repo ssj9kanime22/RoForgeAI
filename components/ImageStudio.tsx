@@ -40,6 +40,7 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
   const [captionColor, setCaptionColor] = useState('#ffffff');
   const [captionSize, setCaptionSize] = useState(96);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   const [tolerance, setTolerance] = useState(32);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const preset = presets.find((item) => item.id === presetId) ?? presets[0];
@@ -75,10 +76,11 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
       return;
     }
     if (!capabilities.image) {
-      toast('No image provider configured — add one in Settings → AI Providers', 'error');
+      toast(capabilities.status?.image?.reason ?? 'No image provider configured — add one in Settings → AI Providers', 'error');
       return;
     }
     setBusy(true);
+    setError('');
     try {
       const system = [
         `Create ${mode === 'thumbnail' ? 'Roblox promotional art' : 'a Roblox asset'}. ${preset.hint}`,
@@ -90,12 +92,19 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
         .join(' ');
       const response = await api<{ dataUrl: string; model: string }>('/api/ai', {
         method: 'POST',
-        body: JSON.stringify({ kind: 'image', prompt: `${system}\n\nRequest: ${prompt}`, size: preset.size }),
+        body: JSON.stringify({
+          kind: 'image',
+          prompt: `${system}\n\nRequest: ${prompt}`,
+          size: preset.size,
+          images: references.map(({ name, mime, data }) => ({ name, mime, data })),
+        }),
       });
       setResult(response.dataUrl);
       toast(`Generated with ${response.model}`, 'success');
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Generation failed', 'error');
+    } catch (caught) {
+      const message = caught instanceof Error ? caught.message : 'Generation failed';
+      setError(message);
+      toast(message, 'error');
     } finally {
       setBusy(false);
     }
@@ -189,6 +198,11 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
             {capabilities.image ? 'image model ready' : 'no image provider'}
           </span>
         </div>
+        {!capabilities.image && capabilities.status?.image?.reason && (
+          <p className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-[10px] leading-relaxed text-amber-200">
+            {capabilities.status.image.reason}
+          </p>
+        )}
         <div>
           <label className="label">Preset</label>
           <select className="input py-1 text-[11px]" value={presetId} onChange={(event) => setPresetId(event.target.value)}>
@@ -231,6 +245,15 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
         <button className="btn btn-primary w-full py-1.5 text-[11px]" disabled={busy} onClick={() => void generate()}>
           {busy ? 'Generating…' : 'Generate'}
         </button>
+        {error && (
+          <div className="space-y-1 rounded-lg border border-red-400/20 bg-red-400/5 p-2">
+            <p className="text-[10px] leading-relaxed text-red-200">{error}</p>
+            <p className="text-[10px] text-slate-500">Your prompt and references are kept — fix the cause and retry.</p>
+            <button className="btn btn-ghost py-1 text-[10px]" disabled={busy} onClick={() => void generate()}>
+              Retry generation
+            </button>
+          </div>
+        )}
         <p className="text-[10px] leading-relaxed text-slate-500">
           Generation uses your configured image model. Nothing is uploaded to Roblox — this produces local PNG art you can
           download, save to the asset library, or attach to a project.

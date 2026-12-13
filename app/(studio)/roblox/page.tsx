@@ -66,7 +66,7 @@ export default function RobloxPage() {
     try {
       const response = await api<{ result?: unknown; error?: string }>('/api/roblox', {
         method: 'POST',
-        body: JSON.stringify({ action: 'call', name: selected, args: parsed, approve: approve || !dangerous }),
+        body: JSON.stringify({ action: 'call', name: selected, args: parsed, approve }),
       });
       setResult(response.error ?? JSON.stringify(response.result, null, 2));
       if (response.error) toast(response.error, 'error');
@@ -88,6 +88,29 @@ export default function RobloxPage() {
           </span>
           <button className="btn btn-ghost ml-auto py-1 text-[10px]" onClick={() => void load()}>
             Refresh
+          </button>
+          <button
+            className="btn btn-ghost py-1 text-[10px]"
+            onClick={async () => {
+              setLoading(true);
+              try {
+                const response = await api<{ health?: { connected?: boolean; error?: string } }>('/api/roblox', {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'reconnect' }),
+                });
+                toast(
+                  response.health?.connected ? 'Bridge reconnected to Studio' : response.health?.error ?? 'Bridge did not reconnect',
+                  response.health?.connected ? 'success' : 'error',
+                );
+                await load();
+              } catch (caught) {
+                toast(caught instanceof Error ? caught.message : 'Reconnect failed', 'error');
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            Reconnect
           </button>
         </div>
 
@@ -155,7 +178,7 @@ export default function RobloxPage() {
                 I approve running this tool {dangerous ? '(flagged as destructive)' : ''}
               </label>
               <div className="flex flex-wrap gap-1">
-                <button className="btn btn-primary py-1 text-[10px]" disabled={running || !selected} onClick={() => void run()}>
+                <button className="btn btn-primary py-1 text-[10px]" disabled={running || !selected || (dangerous && !approve)} onClick={() => void run()}>
                   {running ? 'Running…' : 'Run in Studio'}
                 </button>
                 <Link href="/assistant" className="btn btn-ghost py-1 text-[10px]">
