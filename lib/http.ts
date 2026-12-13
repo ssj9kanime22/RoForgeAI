@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { HttpError, requireUser } from './auth';
+import { ProviderError } from './providers';
 import type { User } from './types';
 
 export function ok<T>(data: T, status = 200) {
@@ -20,6 +21,12 @@ export async function readJson<T = Record<string, unknown>>(request: Request): P
 
 export function handleError(error: unknown) {
   if (error instanceof HttpError) return fail(error.message, error.status);
+  if (error instanceof ProviderError) {
+    // Provider failures keep their own status so the client can tell a missing key
+    // (428) or rejected key (401) apart from a real server fault.
+    console.warn('[roforge] provider error', error.status, error.message);
+    return fail(error.message, error.status || 502);
+  }
   const message = error instanceof Error ? error.message : 'Unexpected server error';
   console.error('[roforge]', error);
   return fail(message, 500);
