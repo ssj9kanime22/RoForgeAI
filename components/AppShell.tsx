@@ -127,6 +127,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      prefetch={false}
                       onClick={() => setMobileNav(false)}
                       className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition ${
                         active
