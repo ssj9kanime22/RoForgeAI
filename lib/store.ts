@@ -40,9 +40,9 @@ export function now(): string {
   return new Date().toISOString();
 }
 
-export function readTable<T extends Row>(name: string): T[] {
+export function readTable<T = Row>(name: string): T[] {
   const cached = cache.get(name);
-  if (cached) return cached as T[];
+  if (cached) return cached as unknown as T[];
   ensureDirs();
   const file = tableFile(name);
   if (!fs.existsSync(file)) {
@@ -51,7 +51,7 @@ export function readTable<T extends Row>(name: string): T[] {
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as T[];
-    cache.set(name, parsed as Row[]);
+    cache.set(name, parsed as unknown as Row[]);
     return parsed;
   } catch {
     // Corrupt table: preserve it and start from an empty table rather than crashing the app.
@@ -66,38 +66,38 @@ export function readTable<T extends Row>(name: string): T[] {
   }
 }
 
-export function writeTable<T extends Row>(name: string, rows: T[]): void {
+export function writeTable<T>(name: string, rows: T[]): void {
   ensureDirs();
   const file = tableFile(name);
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(rows, null, 2));
   fs.renameSync(tmp, file);
-  cache.set(name, rows as Row[]);
+  cache.set(name, rows as unknown as Row[]);
 }
 
-export function insert<T extends Row>(name: string, row: T): T {
+export function insert<T extends { id: string }>(name: string, row: T): T {
   const rows = readTable<T>(name);
   rows.push(row);
   writeTable(name, rows);
   return row;
 }
 
-export function insertMany<T extends Row>(name: string, newRows: T[]): T[] {
+export function insertMany<T extends { id: string }>(name: string, newRows: T[]): T[] {
   const rows = readTable<T>(name);
   rows.push(...newRows);
   writeTable(name, rows);
   return newRows;
 }
 
-export function find<T extends Row>(name: string, predicate: (row: T) => boolean): T[] {
+export function find<T = Row>(name: string, predicate: (row: T) => boolean): T[] {
   return readTable<T>(name).filter(predicate);
 }
 
-export function findOne<T extends Row>(name: string, predicate: (row: T) => boolean): T | undefined {
+export function findOne<T = Row>(name: string, predicate: (row: T) => boolean): T | undefined {
   return readTable<T>(name).find(predicate);
 }
 
-export function update<T extends Row>(name: string, id: string, patch: Partial<T>): T | undefined {
+export function update<T extends { id: string }>(name: string, id: string, patch: Partial<T>): T | undefined {
   const rows = readTable<T>(name);
   const index = rows.findIndex((r) => r.id === id);
   if (index === -1) return undefined;
@@ -107,7 +107,7 @@ export function update<T extends Row>(name: string, id: string, patch: Partial<T
   return next;
 }
 
-export function remove<T extends Row>(name: string, predicate: (row: T) => boolean): number {
+export function remove<T = Row>(name: string, predicate: (row: T) => boolean): number {
   const rows = readTable<T>(name);
   const keep = rows.filter((r) => !predicate(r));
   const removed = rows.length - keep.length;
@@ -116,11 +116,11 @@ export function remove<T extends Row>(name: string, predicate: (row: T) => boole
 }
 
 export function removeById(name: string, id: string): boolean {
-  return remove(name, (row) => row.id === id) > 0;
+  return remove<Row>(name, (row) => row.id === id) > 0;
 }
 
 export function nextSeq(name: string): number {
-  return readTable(name).length + 1;
+  return readTable<Row>(name).length + 1;
 }
 
 export function dataDirInfo() {
