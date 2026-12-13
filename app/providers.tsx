@@ -13,10 +13,17 @@ export interface SafeUser {
 
 export type ProjectSummary = Project & { fileCount: number };
 
+export interface PurposeStatus {
+  status: string;
+  ready: boolean;
+  reason: string;
+}
+
 export interface Capabilities {
   text: boolean;
   vision: boolean;
   image: boolean;
+  status?: Record<'text' | 'vision' | 'image', PurposeStatus>;
 }
 
 interface Toast {
