@@ -103,12 +103,23 @@ export default function SettingsPage() {
       </section>
 
       <section className="panel p-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-sm font-semibold text-slate-100">AI providers</h2>
-          <span className={`chip text-[9px] ${capabilities.text ? 'text-emerald-300' : 'text-amber-300'}`}>
-            {capabilities.text ? 'active provider ready' : 'no provider configured'}
-          </span>
+          {(['text', 'vision', 'image'] as const).map((purpose) => {
+            const state = capabilities.status?.[purpose];
+            const tone = state?.ready ? 'text-emerald-300' : state?.status === 'missing' ? 'text-slate-400' : 'text-amber-300';
+            return (
+              <span key={purpose} className={`chip text-[9px] ${tone}`} title={state?.reason ?? ''}>
+                {purpose}: {state?.ready ? 'connected' : state?.status === 'missing' ? 'not configured' : state?.status?.replace('_', ' ')}
+              </span>
+            );
+          })}
         </div>
+        {(capabilities.status?.text?.ready === false || capabilities.status?.vision?.ready === false) && (
+          <p className="mt-2 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2 text-[10px] leading-relaxed text-amber-200">
+            {capabilities.status?.text?.reason}
+          </p>
+        )}
         <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
           Keys are encrypted with AES-256-GCM on the server and never sent to the browser. Any OpenAI-compatible,
           Anthropic-compatible or local Ollama endpoint works — RoForge is not tied to one provider.
@@ -120,10 +131,16 @@ export default function SettingsPage() {
                 <p className="text-xs font-semibold text-slate-100">{provider.label}</p>
                 <span className="chip text-[9px] text-sky-300">{provider.kind}</span>
                 {provider.id === settings?.activeProviderId && <span className="chip text-[9px] text-emerald-300">active</span>}
-                {provider.hasKey ? <span className="chip text-[9px] text-slate-400">key stored</span> : <span className="chip text-[9px] text-amber-300">no key</span>}
+                {provider.hasKey ? (
+                  <span className="chip text-[9px] text-emerald-300">key stored</span>
+                ) : provider.kind === 'ollama' || /127\.0\.0\.1|localhost/.test(provider.baseUrl) ? (
+                  <span className="chip text-[9px] text-sky-300">local · no key needed</span>
+                ) : (
+                  <span className="chip text-[9px] text-amber-300">missing API key</span>
+                )}
                 <div className="ml-auto flex flex-wrap gap-1">
                   <button className="text-[10px] text-sky-300 hover:underline" onClick={() => void runTest(provider)}>
-                    {testing === provider.id ? 'testing…' : 'test'}
+                    {testing === provider.id ? 'testing…' : 'test connection'}
                   </button>
                   <button
                     className="text-[10px] text-sky-300 hover:underline"
@@ -257,7 +274,7 @@ export default function SettingsPage() {
               className="input py-1 text-[11px]"
               value={limits.maxImageMb}
               onChange={(event) => setLimits({ ...limits, maxImageMb: Number(event.target.value) })}
-              onBlur={() => void patchSettings({ maxImageMb: limits.maxImageMb })}
+              onBlur={() => void patchSettings({ maxFileSizeMb: limits.maxImageMb })}
             />
           </div>
         </div>
