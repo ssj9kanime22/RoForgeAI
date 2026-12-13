@@ -1,6 +1,6 @@
 import { addMessage, deleteChat, getChat, listMessages, touchChat } from '@/lib/chats';
 import { createTask, listTasks } from '@/lib/tasks';
-import { getProject } from '@/lib/projects';
+import { assertProject } from '@/lib/projects';
 import { fail, ok, readJson, route } from '@/lib/http';
 import type { ChatImage, ChatMode } from '@/lib/types';
 
