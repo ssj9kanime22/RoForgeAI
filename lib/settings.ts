@@ -1,4 +1,5 @@
 import { decrypt, encrypt } from './crypto';
+import { needsApiKey, providerLabel } from './providers';
 import { find, findOne, insert, now, newId, remove, update } from './store';
 import type { ProviderConfig, Secret, UserSettings } from './types';
 
@@ -109,12 +110,55 @@ export function deleteSecret(userId: string, kind: Secret['kind'], ref: string):
   setSecret(userId, kind, ref, '');
 }
 
-export function listProviders(userId: string): ProviderConfig[] {
-  return find<ProviderConfig>('providers', (row) => row.userId === userId).map((row) => ({
-    ...row,
-    hasKey: hasSecret(userId, 'provider', row.id),
-    apiKey: undefined,
-  }));
+export type ProviderPurpose = 'text' | 'vision' | 'image';
+export type ProviderStatus = 'connected' | 'missing_key' | 'disabled' | 'no_capability';
+
+export interface ProviderReadiness {
+  status: ProviderStatus;
+  ready: boolean;
+  reason: string;
+}
+
+function hasCredentials(provider: ProviderConfig): boolean {
+  return Boolean(provider.hasKey || (provider.apiKey ?? '').trim());
+}
+
+/**
+ * Single source of truth for "can this provider actually run this kind of request?".
+ * A provider is never reported ready unless it has a model for the purpose AND, when the
+ * endpoint requires one, a stored API key.
+ */
+export function providerReadiness(provider: ProviderConfig, purpose: ProviderPurpose = 'text'): ProviderReadiness {
+  const label = providerLabel(provider);
+  if (!provider.enabled) {
+    return { status: 'disabled', ready: false, reason: `${label} is disabled. Enable it in Settings → AI Providers.` };
+  }
+  const model =
+    purpose === 'image' ? provider.imageModel : purpose === 'vision' ? provider.visionModel : provider.model;
+  if (!model) {
+    const what = purpose === 'image' ? 'an image model' : purpose === 'vision' ? 'a vision model' : 'a text model';
+    return {
+      status: 'no_capability',
+      ready: false,
+      reason: `${label} has no ${what} selected. Set it in Settings → AI Providers.`,
+    };
+  }
+  if (needsApiKey(provider) && !hasCredentials(provider)) {
+    return {
+      status: 'missing_key',
+      ready: false,
+      reason: `${label} has no API key saved. Open Settings → AI Providers, paste your key, press Save, then Test Connection.`,
+    };
+  }
+  return { status: 'connected', ready: true, reason: '' };
+}
+
+export function listProviders(userId: string): (ProviderConfig & ProviderReadiness)[] {
+  return find<ProviderConfig>('providers', (row) => row.userId === userId).map((row) => {
+    const withSecret = { ...row, hasKey: hasSecret(userId, 'provider', row.id), apiKey: undefined };
+    const readiness = providerReadiness(withSecret, 'text');
+    return { ...withSecret, ...readiness };
+  });
 }
 
 export function resolveProvider(userId: string, providerId: string): ProviderConfig | null {
@@ -123,10 +167,19 @@ export function resolveProvider(userId: string, providerId: string): ProviderCon
   return { ...row, apiKey: getSecret(userId, 'provider', row.id) };
 }
 
-export function resolveActiveProvider(
+export function resolveActiveProvider(userId: string, purpose: ProviderPurpose = 'text'): ProviderConfig | null {
+  return resolveForPurpose(userId, purpose).provider;
+}
+
+/**
+ * Resolves the provider for a purpose without ever silently switching to a provider the
+ * user did not choose: if an explicit provider is selected but unusable, the reason is
+ * returned instead of quietly falling back to something else.
+ */
+export function resolveForPurpose(
   userId: string,
-  purpose: 'text' | 'vision' | 'image' = 'text',
-): ProviderConfig | null {
+  purpose: ProviderPurpose = 'text',
+): { provider: ProviderConfig | null; reason: string } {
   const settings = getSettings(userId);
   const preferred =
     purpose === 'vision'
@@ -134,18 +187,31 @@ export function resolveActiveProvider(
       : purpose === 'image'
         ? settings.imageProviderId
         : settings.activeProviderId;
+
   if (preferred) {
     const resolved = resolveProvider(userId, preferred);
-    if (resolved?.enabled) return resolved;
+    if (resolved) {
+      const readiness = providerReadiness({ ...resolved, hasKey: hasCredentials(resolved) }, purpose);
+      if (readiness.ready) return { provider: resolved, reason: '' };
+      return { provider: null, reason: readiness.reason };
+    }
   }
-  const enabled = find<ProviderConfig>('providers', (p) => p.userId === userId && p.enabled);
-  for (const candidate of enabled) {
-    if (purpose === 'image' && !candidate.imageModel) continue;
-    if (purpose === 'vision' && !candidate.visionModel) continue;
+
+  const candidates = find<ProviderConfig>('providers', (p) => p.userId === userId && p.enabled);
+  for (const candidate of candidates) {
     const resolved = resolveProvider(userId, candidate.id);
-    if (resolved) return resolved;
+    if (!resolved) continue;
+    const readiness = providerReadiness({ ...resolved, hasKey: hasCredentials(resolved) }, purpose);
+    if (readiness.ready) return { provider: resolved, reason: '' };
   }
-  return null;
+
+  const reason =
+    purpose === 'image'
+      ? 'No image provider is ready. Add an OpenAI-compatible provider with an image model in Settings → AI Providers.'
+      : purpose === 'vision'
+        ? 'No vision-capable provider is ready. Configure a vision model (for example gpt-4.1 or claude-sonnet-4-5) in Settings → AI Providers.'
+        : 'No AI provider is ready. Add a provider and its API key in Settings → AI Providers.';
+  return { provider: null, reason };
 }
 
 export function saveProvider(
@@ -181,7 +247,11 @@ export function saveProvider(
     setSecret(userId, 'provider', saved.id, input.apiKey);
   }
   const settings = getSettings(userId);
-  if (!settings.activeProviderId) saveSettings(userId, { activeProviderId: saved.id });
+  const patch: Record<string, string> = {};
+  if (!settings.activeProviderId && payload.model) patch.activeProviderId = saved.id;
+  if (!settings.visionProviderId && payload.visionModel) patch.visionProviderId = saved.id;
+  if (!settings.imageProviderId && payload.imageModel) patch.imageProviderId = saved.id;
+  if (Object.keys(patch).length) saveSettings(userId, patch);
   return { ...saved, hasKey: hasSecret(userId, 'provider', saved.id) };
 }
 
