@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Project, Task, UserSettings } from '@/lib/types';
+import type { Project, ProviderConfig, Task, UserSettings } from '@/lib/types';
 import { api } from '@/lib/client';
 
 export interface SafeUser {
@@ -33,10 +33,12 @@ interface AppState {
   setActiveProjectId: (id: string | null) => void;
   refreshProjects: () => Promise<ProjectSummary[]>;
   settings: UserSettings | null;
+  providers: ProviderConfig[];
   capabilities: Capabilities;
   bridgeConfigured: boolean;
   githubConnected: boolean;
   refreshSettings: () => Promise<void>;
+  refreshProviders: () => Promise<void>;
   tasks: Task[];
   refreshTasks: () => Promise<void>;
   toasts: Toast[];
@@ -58,6 +60,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [activeProjectId, setActiveProjectIdState] = useState<string | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
+  const [providers, setProviders] = useState<ProviderConfig[]>([]);
   const [capabilities, setCapabilities] = useState<Capabilities>({ text: false, vision: false, image: false });
   const [bridgeConfigured, setBridgeConfigured] = useState(false);
   const [githubConnected, setGithubConnected] = useState(false);
@@ -97,6 +100,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTasks(data.tasks);
   }, []);
 
+  const refreshProviders = useCallback(async () => {
+    const data = await api<{ providers: ProviderConfig[] }>('/api/providers');
+    setProviders(data.providers);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -105,7 +113,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         setUser(me.user);
         if (me.user) {
-          await Promise.all([refreshProjects(), refreshSettings(), refreshTasks()]);
+          await Promise.all([refreshProjects(), refreshSettings(), refreshTasks(), refreshProviders()]);
         }
       } catch {
         if (!cancelled) setUser(null);
@@ -116,7 +124,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshProjects, refreshSettings, refreshTasks]);
+  }, [refreshProjects, refreshSettings, refreshTasks, refreshProviders]);
 
   useEffect(() => {
     const stored = typeof window !== 'undefined' ? window.localStorage.getItem(ACTIVE_KEY) : null;
@@ -172,10 +180,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setActiveProjectId,
       refreshProjects,
       settings,
+      providers,
       capabilities,
       bridgeConfigured,
       githubConnected,
       refreshSettings,
+      refreshProviders,
       tasks,
       refreshTasks,
       toasts,
@@ -194,10 +204,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setActiveProjectId,
       refreshProjects,
       settings,
+      providers,
       capabilities,
       bridgeConfigured,
       githubConnected,
       refreshSettings,
+      refreshProviders,
       tasks,
       refreshTasks,
       toasts,
