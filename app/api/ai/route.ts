@@ -28,8 +28,8 @@ export const POST = route(async (user, request) => {
     if (!provider) {
       return fail('No image provider configured. Add one in Settings → AI Providers (OpenAI gpt-image-1 or an OpenAI-compatible image endpoint).', 422);
     }
-    const image = await generateImage(provider, prompt, body.size ?? '1024x1024');
-    return ok({ provider: provider.label, model: provider.imageModel, ...image });
+    const image = await generateImage(provider, { prompt, size: body.size ?? '1024x1024', model: body.model });
+    return ok({ provider: provider.label, model: image.model, dataUrl: image.dataUrl });
   }
 
   const provider =
