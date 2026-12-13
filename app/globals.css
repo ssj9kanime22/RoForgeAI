@@ -185,9 +185,12 @@ body::before {
     background: rgba(23, 44, 84, 0.55);
     padding: 0.15rem 0.55rem;
     font-size: 0.6875rem;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.04em;
     color: var(--color-muted);
-    text-transform: uppercase;
+    /* Small caps keep the compact label look while leaving the real text and
+       its casing in the DOM, so status labels read the same to assistive tech,
+       to copy-paste and to anyone inspecting the page. */
+    font-variant-caps: all-small-caps;
   }
 
   .label {
