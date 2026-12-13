@@ -39,6 +39,7 @@ interface AppState {
   githubConnected: boolean;
   refreshSettings: () => Promise<void>;
   refreshProviders: () => Promise<void>;
+  refreshUser: () => Promise<SafeUser | null>;
   tasks: Task[];
   refreshTasks: () => Promise<void>;
   toasts: Toast[];
@@ -126,6 +127,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [refreshProjects, refreshSettings, refreshTasks, refreshProviders]);
 
+  // Re-read the session after sign in / sign up so the shell picks up the new user
+  // without a full page reload.
+  const refreshUser = useCallback(async () => {
+    const me = await api<{ user: SafeUser | null }>('/api/auth/me');
+    setUser(me.user);
+    if (me.user) {
+      await Promise.all([refreshProjects(), refreshSettings(), refreshTasks(), refreshProviders()]);
+    }
+    return me.user;
+  }, [refreshProjects, refreshSettings, refreshTasks, refreshProviders]);
+
   useEffect(() => {
     const stored = typeof window !== 'undefined' ? window.localStorage.getItem(ACTIVE_KEY) : null;
     if (stored) setActiveProjectIdState(stored);
@@ -186,6 +198,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       githubConnected,
       refreshSettings,
       refreshProviders,
+      refreshUser,
       tasks,
       refreshTasks,
       toasts,
@@ -210,6 +223,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       githubConnected,
       refreshSettings,
       refreshProviders,
+      refreshUser,
       tasks,
       refreshTasks,
       toasts,
