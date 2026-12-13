@@ -19,7 +19,7 @@ export const GET = route<Ctx>(async (user, _request, ctx) => {
 export const POST = route<Ctx>(async (user, request, ctx) => {
   const { id } = await ctx.params;
   const chat = getChat(user.id, id);
-  const project = getProject(chat.projectId);
+  const project = assertProject(user.id, chat.projectId);
   const body = await readJson<{ content?: string; mode?: ChatMode; images?: ChatImage[] }>(request);
   const content = String(body.content ?? '').trim();
   const images = Array.isArray(body.images) ? body.images.slice(0, 50) : [];

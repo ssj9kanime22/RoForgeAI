@@ -54,7 +54,7 @@ export function listAssets(userId: string, filter: { projectId?: string; categor
 }
 
 export function assetPath(asset: Asset): string {
-  return path.join(ROOT, asset.userId, asset.storageName);
+  return path.join(ROOT, asset.userId, asset.storageName ?? asset.fileName);
 }
 
 export async function saveAsset(
@@ -78,8 +78,10 @@ export async function saveAsset(
     size: input.data.length,
     category: input.category ?? categoryFor(input.mime, name),
     storageName,
+    fileName: storageName,
     favorite: false,
     tags: input.tags ?? [],
+    meta: {},
     createdAt: now(),
   };
   insert(TABLE, asset);
