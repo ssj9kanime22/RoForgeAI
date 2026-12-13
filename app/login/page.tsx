@@ -7,7 +7,7 @@ import { api } from '@/lib/client';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { user, loading, refreshProjects, refreshSettings, refreshTasks, toast } = useApp();
+  const { user, loading, refreshUser, toast } = useApp();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -28,7 +28,7 @@ export default function LoginPage() {
         method: 'POST',
         body: JSON.stringify({ email, password, name }),
       });
-      await Promise.all([refreshProjects(), refreshSettings(), refreshTasks()]);
+      await refreshUser();
       toast(`Signed in as ${email}`, 'success');
       router.replace('/');
     } catch (caught) {
