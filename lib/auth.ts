@@ -3,7 +3,9 @@ import { find, findOne, insert, now, newId, remove, readTable, update } from './
 import { randomToken, scryptHash, scryptVerify } from './crypto';
 import type { Session, User } from './types';
 
-export const SESSION_COOKIE = 'roforge_session';
+import { SESSION_COOKIE } from './session';
+
+export { SESSION_COOKIE };
 const SESSION_DAYS = 30;
 
 export class HttpError extends Error {
