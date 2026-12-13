@@ -181,7 +181,14 @@ function readSkillsOnDiskCount(): number {
 
 export function createSkill(
   userId: string,
-  input: { name: string; category?: string; description?: string; content: string; slug?: string },
+  input: {
+    name: string;
+    category?: string;
+    description?: string;
+    content: string;
+    slug?: string;
+    keywords?: string[];
+  },
 ): Skill {
   const name = (input.name || '').trim().slice(0, 120);
   const content = (input.content || '').trim();
@@ -202,7 +209,7 @@ export function createSkill(
     category: (input.category || 'Custom').slice(0, 60),
     description: (input.description || '').slice(0, 400),
     content: content.slice(0, 60_000),
-    keywords: [],
+    keywords: (input.keywords ?? []).map((word) => word.toLowerCase()).slice(0, 40),
     enabled: true,
     builtIn: false,
     createdAt: now(),
