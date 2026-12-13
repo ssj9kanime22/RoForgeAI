@@ -1,6 +1,6 @@
 import { HttpError } from './auth';
 import { complete } from './providers';
-import { getSettings, resolveActiveProvider } from './settings';
+import { getSettings, resolveForPurpose } from './settings';
 import { skillsForPrompt, listSkills } from './skills';
 import { bridgeCallTool, bridgeTools, isDangerousStudioTool } from './mcp';
 import {
@@ -299,7 +299,7 @@ async function executeTool(
       if (!settings.autoApproveStudio && isDangerousStudioTool(toolName)) {
         return `BLOCKED: "${toolName}" is destructive and auto-approval is off. Ask the user to approve it in Roblox Studio Connection, or run it manually there.`;
       }
-      const result = await bridgeCallTool(ctx.userId, toolName, toolArgs);
+      const result = await bridgeCallTool(ctx.userId, toolName, toolArgs, { approve: settings.autoApproveStudio });
       if (!result.ok) return `ERROR from Studio: ${result.error ?? 'unknown error'}`;
       const text = typeof result.result === 'string' ? result.result : JSON.stringify(result.result);
       return `OK: ${(text ?? '').slice(0, 6000)}`;
@@ -319,11 +319,12 @@ export async function runAgent(input: {
   images?: ChatImage[];
   callbacks: AgentCallbacks;
 }): Promise<AgentResult> {
-  const provider = resolveActiveProvider(input.userId, input.images?.length ? 'vision' : 'text');
+  const resolved = resolveForPurpose(input.userId, input.images?.length ? 'vision' : 'text');
+  const provider = resolved.provider;
   if (!provider) {
     throw new HttpError(
-      'No AI provider is configured. Open Settings → AI Providers, add an OpenAI-compatible, Anthropic or Ollama provider and paste your API key. Everything else in RoForge keeps working without it.',
-      422,
+      `${resolved.reason} Everything else in RoForge keeps working without an AI provider.`,
+      428,
     );
   }
   if (input.images?.length && !provider.visionModel) {
