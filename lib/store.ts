@@ -18,7 +18,7 @@ export const DATA_DIR = process.env.ROFORGE_DATA_DIR
 export const ASSET_DIR = path.join(DATA_DIR, 'assets');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 
-type Row = { id: string } & Record<string, unknown>;
+type Row = { id: string };
 
 const cache = new Map<string, Row[]>();
 
