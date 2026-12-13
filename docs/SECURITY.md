@@ -1,8 +1,8 @@
 # Security posture and dependency-scan coverage
 
 This document records what RoForge protects, what the automated dependency scan
-actually covered, and the two places where that coverage is incomplete together
-with the exact commands that close them.
+actually covered, and the one place where that coverage is still limited
+together with the exact commands that re-check it.
 
 ## Credential and data handling
 
@@ -18,21 +18,28 @@ with the exact commands that close them.
 ## Dependency scan: what was verified
 
 The repository dependency scan (OSV-Scanner 2.7.0, `workspace-dependencies-v1`
-policy) was run against revision 132:
+policy) was run against revision 150, after `desktop/src-tauri/Cargo.lock` was
+added:
 
-- **138 npm packages checked, 0 advisories, 0 blocking findings.**
-- The scan is recorded as **incomplete**, not clean. Two coverage gaps remain and
-  neither can be closed from inside the AppJet sandbox.
+- **524 packages checked across two ecosystems (`npm` and `crates.io`),
+  0 advisories, 0 blocking findings. Status: passed.**
+- **5 packages remain unmatched** because they carry no registry metadata (see
+  the remaining limitation below). They are the only part of the resolved tree
+  the advisory database cannot describe.
 
-### Gap 1 — the Tauri crate tree is unscanned
+A passing scan only covers the packages and advisory snapshot it was given. It
+is not proof that the application is free of vulnerabilities, and it says
+nothing about source-level authorization or input handling.
 
-`desktop/src-tauri/Cargo.toml` has no `Cargo.lock`, so the Rust crate graph
-cannot be resolved or matched against RustSec/OSV advisories. Generating that
-lockfile requires Cargo dependency resolution, which AppJet refuses for native
-targets (`native_build_unsupported`: web builds only). This is a missing
-capability of the hosted environment, not a repository defect.
+### The Tauri crate tree is covered
 
-Close it on a machine with the Rust toolchain:
+`desktop/src-tauri/Cargo.lock` pins the full Rust dependency graph (386 packages,
+resolved from `Cargo.toml` by `cargo generate-lockfile`, which performs
+dependency resolution without compiling anything). The desktop shell's crates
+are therefore matched against RustSec/OSV advisories the same way the npm tree
+is.
+
+Regenerate and audit it locally whenever `Cargo.toml` changes:
 
 ```bash
 cd desktop/src-tauri
@@ -40,9 +47,7 @@ cargo generate-lockfile
 cargo audit            # or: osv-scanner --lockfile Cargo.lock
 ```
 
-Commit the resulting `Cargo.lock`, and any subsequent scan covers the crate tree.
-
-### Gap 2 — six bundled packages have no registry metadata
+### Remaining limitation — bundled packages carry no registry metadata
 
 These six entries in `package-lock.json` carry no `resolved` URL and no
 `integrity` hash:
@@ -56,7 +61,8 @@ node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/@tybys/wasm-util
 node_modules/@tailwindcss/oxide-wasm32-wasi/node_modules/tslib
 ```
 
-They are the `bundleDependencies` vendored inside
+The scanner reports **5 unmatched packages**: every entry below except `tslib`,
+which it matches by name and version. They are the `bundleDependencies` vendored inside
 `@tailwindcss/oxide-wasm32-wasi@4.3.5`, an optional dev dependency of Tailwind
 CSS 4. npm records bundled dependencies without registry metadata, so the
 scanner reports their source as unknown. The parent tarball is itself
