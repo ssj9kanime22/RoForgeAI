@@ -15,6 +15,7 @@ export function defaultSettings(userId: string): UserSettings {
     bridgeUrl: 'http://127.0.0.1:4477',
     githubRepo: '',
     githubBranch: 'main',
+    githubFolder: '',
     githubUser: '',
     aiPanelWidth: 400,
     aiPanelOpen: true,
@@ -101,6 +102,11 @@ export function getSecret(userId: string, kind: Secret['kind'], ref: string): st
 
 export function hasSecret(userId: string, kind: Secret['kind'], ref: string): boolean {
   return Boolean(findOne<Secret>('secrets', (s) => s.userId === userId && s.kind === kind && s.ref === ref));
+}
+
+/** Removes a stored credential (used when disconnecting GitHub or the bridge). */
+export function deleteSecret(userId: string, kind: Secret['kind'], ref: string): void {
+  setSecret(userId, kind, ref, '');
 }
 
 export function listProviders(userId: string): ProviderConfig[] {

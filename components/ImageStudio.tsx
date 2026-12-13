@@ -58,7 +58,13 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
         toast(`${file.name} is larger than ${settings?.maxFileSizeMb ?? 8} MB`, 'error');
         continue;
       }
-      accepted.push({ name: file.name, dataUrl: await readFileAsDataUrl(file), mime: file.type || 'image/png' });
+      const dataUrl = await readFileAsDataUrl(file);
+      accepted.push({
+        name: file.name,
+        mime: file.type || 'image/png',
+        data: dataUrl.split(',')[1] ?? '',
+        dataUrl,
+      });
     }
     setReferences((current) => [...current, ...accepted]);
   }
@@ -216,7 +222,7 @@ export default function ImageStudio({ mode }: { mode: 'thumbnail' | 'image' }) {
                   onClick={() => setReferences((current) => current.filter((_, position) => position !== index))}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={reference.dataUrl} alt={reference.name} className="h-full w-full object-cover" />
+                  <img src={reference.dataUrl ?? `data:${reference.mime};base64,${reference.data}`} alt={reference.name} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

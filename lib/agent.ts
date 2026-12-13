@@ -117,7 +117,7 @@ function summarizeFiles(files: ProjectFile[]): string {
   const walk = (nodes: ReturnType<typeof buildTree>, depth: number) => {
     for (const node of nodes) {
       if (lines.length > 160) return;
-      lines.push(`${'  '.repeat(depth)}${node.name}${node.type === 'folder' ? '/' : ''}`);
+      lines.push(`${'  '.repeat(depth)}${node.name}${node.kind === 'folder' ? '/' : ''}`);
       if (node.children?.length) walk(node.children, depth + 1);
     }
   };

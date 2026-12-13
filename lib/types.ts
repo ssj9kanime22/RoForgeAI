@@ -120,6 +120,7 @@ export interface Skill {
   category: string;
   description: string;
   content: string;
+  keywords?: string[];
   enabled: boolean;
   builtIn: boolean;
   createdAt: string;
@@ -146,7 +147,9 @@ export interface Asset {
   mime: string;
   size: number;
   fileName: string;
+  storageName?: string;
   favorite: boolean;
+  tags?: string[];
   createdAt: string;
   meta: Record<string, string | number>;
 }
@@ -182,6 +185,7 @@ export interface UserSettings {
   bridgeUrl: string;
   githubRepo: string;
   githubBranch: string;
+  githubFolder: string;
   githubUser: string;
   aiPanelWidth: number;
   aiPanelOpen: boolean;
