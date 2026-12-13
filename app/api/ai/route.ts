@@ -29,7 +29,7 @@ export const POST = route(async (user, request) => {
 
   const settings = getSettings(user.id);
   const maxImages = Math.max(1, Math.min(50, settings.maxImages ?? 50));
-  const maxBytes = Math.max(1, settings.maxImageMb ?? 12) * 1024 * 1024;
+  const maxBytes = Math.max(1, settings.maxFileSizeMb ?? 12) * 1024 * 1024;
   const images = (Array.isArray(body.images) ? body.images : [])
     .filter((image) => image && typeof image.data === 'string' && typeof image.mime === 'string')
     .slice(0, maxImages);
