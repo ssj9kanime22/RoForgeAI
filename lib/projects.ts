@@ -52,6 +52,10 @@ export function assertProject(userId: string, projectId: string): Project {
   return project;
 }
 
+export function getProject(userId: string, projectId: string): Project {
+  return assertProject(userId, projectId);
+}
+
 export function listProjects(userId: string): (Project & { fileCount: number })[] {
   const projects = find<Project>(PROJECTS, (p) => p.userId === userId && !p.archived);
   const files = readTable<ProjectFile>(FILES);

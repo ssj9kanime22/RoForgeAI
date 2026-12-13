@@ -37,7 +37,7 @@ export function listSkills(userId: string): Skill[] {
 
 export function createSkill(
   userId: string,
-  input: { name: string; category?: string; description?: string; content: string; slug?: string },
+  input: { name: string; category?: string; description?: string; content: string; slug?: string; keywords?: string[] },
 ): Skill {
   const name = (input.name || '').trim();
   if (!name) throw new HttpError('Skill name is required', 422);
@@ -56,6 +56,7 @@ export function createSkill(
     category: input.category?.trim() || 'Custom',
     description: input.description?.trim() || '',
     content: input.content,
+    keywords: input.keywords ?? [],
     enabled: true,
     builtIn: false,
     createdAt: now(),

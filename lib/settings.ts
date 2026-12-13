@@ -56,6 +56,7 @@ export function saveSettings(userId: string, patch: Partial<UserSettings>): User
     'bridgeUrl',
     'githubRepo',
     'githubBranch',
+    'githubFolder',
     'githubUser',
     'aiPanelWidth',
     'aiPanelOpen',
@@ -75,8 +76,8 @@ export function saveSettings(userId: string, patch: Partial<UserSettings>): User
     insert(SETTINGS_TABLE, created);
     return stripSecrets(created);
   }
-  const next = update<UserSettings>(SETTINGS_TABLE, stored.id, allowed);
-  return stripSecrets(next ?? stored);
+  const next = update<UserSettings & { id: string }>(SETTINGS_TABLE, stored.id, allowed);
+  return stripSecrets((next as UserSettings) ?? stored);
 }
 
 export function setSecret(userId: string, kind: Secret['kind'], ref: string, value: string): void {

@@ -67,6 +67,7 @@ export interface ChatImage {
   name: string;
   mime: string;
   data: string; // base64, no data-url prefix
+  dataUrl?: string; // optional preview data-url kept in the browser only
 }
 
 export interface ChatMessage {
