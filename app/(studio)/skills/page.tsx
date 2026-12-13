@@ -53,7 +53,7 @@ export default function SkillsPage() {
   }, [skills, category, query]);
 
   const lastTaskWithSkills = useMemo(
-    () => tasks.find((task) => (task.skillsUsed?.length ?? 0) > 0) ?? null,
+    () => tasks.find((task) => (task.payload?.skillsUsed?.length ?? 0) > 0) ?? null,
     [tasks],
   );
 
@@ -196,7 +196,7 @@ export default function SkillsPage() {
 
         {lastTaskWithSkills && (
           <p className="mt-2 text-[10px] text-slate-500">
-            Last task used: {lastTaskWithSkills.skillsUsed?.join(', ')} — {lastTaskWithSkills.title}
+            Last task used: {lastTaskWithSkills.payload?.skillsUsed?.join(', ')} — {lastTaskWithSkills.title}
           </p>
         )}
       </div>

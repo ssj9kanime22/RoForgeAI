@@ -111,7 +111,7 @@ export function deleteSecret(userId: string, kind: Secret['kind'], ref: string):
 }
 
 export type ProviderPurpose = 'text' | 'vision' | 'image';
-export type ProviderStatus = 'connected' | 'missing_key' | 'disabled' | 'no_capability';
+export type ProviderStatus = 'connected' | 'missing_key' | 'missing' | 'disabled' | 'no_capability';
 
 export interface ProviderReadiness {
   status: ProviderStatus;
