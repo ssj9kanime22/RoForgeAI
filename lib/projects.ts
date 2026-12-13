@@ -111,11 +111,11 @@ export function updateProject(userId: string, projectId: string, patch: Partial<
 export function deleteProject(userId: string, projectId: string): void {
   assertProject(userId, projectId);
   remove(PROJECTS, (p) => p.id === projectId);
-  remove(FILES, (f) => f.projectId === projectId);
-  remove(VERSIONS, (v) => v.projectId === projectId);
-  remove(MEMORY, (m) => m.projectId === projectId);
-  remove('chats', (c) => c.projectId === projectId);
-  remove('tasks', (t) => t.projectId === projectId);
+  remove<ProjectFile>(FILES, (f) => f.projectId === projectId);
+  remove<FileVersion>(VERSIONS, (v) => v.projectId === projectId);
+  remove<MemoryEntry>(MEMORY, (m) => m.projectId === projectId);
+  remove<{ projectId?: string }>('chats', (c) => c.projectId === projectId);
+  remove<{ projectId?: string }>('tasks', (t) => t.projectId === projectId);
 }
 
 export function listFiles(projectId: string): ProjectFile[] {
@@ -228,7 +228,7 @@ export function deletePath(projectId: string, path: string): number {
   if (!matches.length) throw new HttpError('Path not found', 404);
   for (const file of matches) {
     remove(FILES, (row) => row.id === file.id);
-    remove(VERSIONS, (row) => row.fileId === file.id);
+    remove<FileVersion>(VERSIONS, (row) => row.fileId === file.id);
   }
   touchProject(projectId);
   return matches.length;
@@ -352,7 +352,7 @@ export function updateMemory(projectId: string, id: string, content: string): Me
 }
 
 export function deleteMemory(projectId: string, id: string): void {
-  remove(MEMORY, (m) => m.id === id && m.projectId === projectId);
+  remove<MemoryEntry>(MEMORY, (m) => m.id === id && m.projectId === projectId);
 }
 
 /** Rojo-compatible project tree, so exported code opens in any Rojo workflow. */
@@ -477,8 +477,8 @@ export async function importProjectZip(
     color: parsed.project?.color ?? '#3b82f6',
     template: 'empty',
   });
-  remove(FILES, (file) => file.projectId === project.id);
-  remove(MEMORY, (entry) => entry.projectId === project.id);
+  remove<ProjectFile>(FILES, (file) => file.projectId === project.id);
+  remove<MemoryEntry>(MEMORY, (entry) => entry.projectId === project.id);
 
   for (const file of parsed.files ?? []) {
     try {

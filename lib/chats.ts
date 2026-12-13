@@ -47,7 +47,7 @@ export function deleteChat(userId: string, chatId: string): void {
   if (!chat) return;
   const { remove } = require('./store') as typeof import('./store');
   remove(CHATS, (row) => row.id === chatId);
-  remove(MESSAGES, (row) => row.chatId === chatId);
+  remove<ChatMessage>(MESSAGES, (row) => row.chatId === chatId);
 }
 
 export function listMessages(chatId: string): ChatMessage[] {

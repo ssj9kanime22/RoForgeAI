@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { DATA_DIR, find, findOne, insert, now, newId, remove } from './store';
+import { DATA_DIR, find, findOne, insert, now, newId, remove, update } from './store';
 import { HttpError } from './auth';
 import type { Asset } from './types';
 
@@ -95,8 +95,7 @@ export function getAsset(userId: string, id: string): Asset {
 export function updateAsset(userId: string, id: string, patch: { name?: string; favorite?: boolean; category?: Asset['category']; tags?: string[] }): Asset {
   const asset = getAsset(userId, id);
   const next = { ...asset, ...patch, name: patch.name ? safeName(patch.name) : asset.name };
-  const { update } = require('./store') as typeof import('./store');
-  return update<Asset>(TABLE, id, next);
+  return update<Asset>(TABLE, id, next) ?? next;
 }
 
 export async function deleteAsset(userId: string, id: string): Promise<void> {

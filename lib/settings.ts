@@ -75,8 +75,8 @@ export function saveSettings(userId: string, patch: Partial<UserSettings>): User
     insert(SETTINGS_TABLE, created);
     return stripSecrets(created);
   }
-  const next = update(SETTINGS_TABLE, stored.id, allowed as Record<string, unknown>);
-  return stripSecrets((next as UserSettings) ?? stored);
+  const next = update<UserSettings>(SETTINGS_TABLE, stored.id, allowed);
+  return stripSecrets(next ?? stored);
 }
 
 export function setSecret(userId: string, kind: Secret['kind'], ref: string, value: string): void {
@@ -87,7 +87,7 @@ export function setSecret(userId: string, kind: Secret['kind'], ref: string, val
   }
   const cipher = encrypt(value);
   if (existing) {
-    update('secrets', existing.id, { cipher, updatedAt: now() });
+    update<Secret>('secrets', existing.id, { cipher, updatedAt: now() });
     return;
   }
   insert('secrets', { id: newId('sec'), userId, kind, ref, cipher, updatedAt: now() });
@@ -179,7 +179,7 @@ export function saveProvider(
 }
 
 export function deleteProvider(userId: string, providerId: string): void {
-  remove('providers', (p) => p.id === providerId && p.userId === userId);
+  remove<ProviderConfig>('providers', (p) => p.id === providerId && p.userId === userId);
   setSecret(userId, 'provider', providerId, '');
   const settings = getSettings(userId);
   if (settings.activeProviderId === providerId) saveSettings(userId, { activeProviderId: null });

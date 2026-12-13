@@ -1,7 +1,7 @@
 import { find, findOne, insert, now, newId, remove, update } from './store';
 import { runAgent } from './agent';
 import { addMessage } from './chats';
-import { getProject } from './projects';
+import { assertProject } from './projects';
 import type { ChatImage, ChatMode, Task, TaskLog } from './types';
 
 const TABLE = 'tasks';
@@ -122,7 +122,7 @@ async function execute(task: Task): Promise<void> {
   };
 
   try {
-    const project = getProject(started.userId, started.projectId);
+    const project = assertProject(started.userId, started.projectId);
     const result = await runAgent({
       userId: started.userId,
       projectId: started.projectId,
@@ -156,7 +156,7 @@ async function execute(task: Task): Promise<void> {
       },
       logs: [
         ...(current?.logs ?? []),
-        { at: now(), message: `Completed in ${result.steps} step(s). ${result.filesChanged.length} file change(s).`, level: 'info' },
+        { at: now(), message: `Completed in ${result.steps} step(s). ${result.filesChanged.length} file change(s).`, level: 'info' as const },
       ].slice(-MAX_LOGS),
     });
   } catch (error) {
@@ -167,7 +167,7 @@ async function execute(task: Task): Promise<void> {
       status: cancelled ? 'cancelled' : 'failed',
       error: cancelled ? undefined : message,
       updatedAt: now(),
-      logs: [...(current?.logs ?? []), { at: now(), message, level: cancelled ? 'warn' : 'error' }].slice(-MAX_LOGS),
+      logs: [...(current?.logs ?? []), { at: now(), message, level: cancelled ? ('warn' as const) : ('error' as const) }].slice(-MAX_LOGS),
     });
     if (started.chatId && !cancelled) {
       addMessage({
