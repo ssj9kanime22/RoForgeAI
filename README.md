@@ -73,6 +73,7 @@ the app: provider keys can be added through the UI instead. Optional variables:
 | `ROFORGE_DATA_DIR` | Where the JSON store, assets and backups live (default `./data`) |
 | `ROFORGE_SECRET` | Master key for credential encryption (set this in production) |
 | `ROFORGE_BRIDGE_URL`, `ROFORGE_BRIDGE_TOKEN` | Defaults for the local Studio bridge |
+| `ROFORGE_CLOSE_REGISTRATION` | Set to `1` to make a private instance: only the first account can register |
 
 ## Roblox Studio bridge
 
