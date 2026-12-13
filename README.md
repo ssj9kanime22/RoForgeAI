@@ -93,10 +93,11 @@ data directory inside the OS app-data folder, and can also launch the bridge. Bu
 including the exact `tauri build` commands for macOS (`.dmg`) and Windows (`.msi`/`.exe`), are in
 `docs/DESKTOP.md`. Native installers must be produced on the target OS — they are not built here.
 
-Dependency scanning is run against the npm tree, but the Tauri crate tree and six
-Tailwind-bundled packages are outside that coverage. `docs/SECURITY.md` lists the
-exact gaps and the commands (`cargo generate-lockfile && cargo audit`) that close
-them locally.
+Dependency scanning covers both the npm tree and the Tauri crate tree: `desktop/src-tauri/Cargo.lock`
+is committed, so the Rust graph is matched against RustSec/OSV advisories too (524 packages across
+both ecosystems, 0 findings at the last scan). Five Tailwind-bundled wasm helper packages still have
+no registry metadata, so the advisory database cannot describe them; `docs/SECURITY.md` explains that
+limitation and the commands (`cargo generate-lockfile && cargo audit`, `npm audit`) that re-check it.
 
 ## Portability and ownership
 
