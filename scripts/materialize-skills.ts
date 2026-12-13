@@ -4,11 +4,11 @@
  */
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { CORE_SKILLS } from '../lib/skills/library-core';
-import { ROFORGE_SKILLS } from '../lib/skills/library-roblox';
+import { CORE_AND_ROBLOX } from '../lib/skills/library-core';
+import { MCP_UI_3D_MEDIA } from '../lib/skills/library-roblox';
 import type { SkillSeed } from '../lib/skills/library-core';
 
-const all: SkillSeed[] = [...CORE_SKILLS, ...ROFORGE_SKILLS];
+const all: SkillSeed[] = [...CORE_AND_ROBLOX, ...MCP_UI_3D_MEDIA];
 const dir = path.join(process.cwd(), '.agents', 'skills');
 
 function render(skill: SkillSeed): string {
