@@ -93,6 +93,11 @@ data directory inside the OS app-data folder, and can also launch the bridge. Bu
 including the exact `tauri build` commands for macOS (`.dmg`) and Windows (`.msi`/`.exe`), are in
 `docs/DESKTOP.md`. Native installers must be produced on the target OS — they are not built here.
 
+Dependency scanning is run against the npm tree, but the Tauri crate tree and six
+Tailwind-bundled packages are outside that coverage. `docs/SECURITY.md` lists the
+exact gaps and the commands (`cargo generate-lockfile && cargo audit`) that close
+them locally.
+
 ## Portability and ownership
 
 - No vendor database, no serverless-only APIs, no proprietary runtime. Data is plain JSON plus files
@@ -108,6 +113,7 @@ including the exact `tauri build` commands for macOS (`.dmg`) and Windows (`.msi
 - `docs/ROBLOX_MCP.md` — bridge architecture, MCP setup, permissions, troubleshooting
 - `docs/DESKTOP.md` — desktop shell, installers, offline behaviour
 - `docs/DEPLOYMENT.md` — Docker, environment, scaling notes
+- `docs/SECURITY.md` — credential handling, container hardening, and exactly what the dependency scan does and does not cover
 - `docs/FEATURES.md` — per-workspace feature reference and honest limitations
 
 ## Known limitations
